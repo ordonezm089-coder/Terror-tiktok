@@ -19,6 +19,10 @@ Publica 5 videos al día (10:17 a. m., 12:47, 3:17, 5:47 y 8:17 p. m. de Hondura
 
 `PEXELS_API_KEY` es opcional: Pexels pausó las claves nuevas. Sin claves de video se usan escenas dibujadas.
 
+## Tablero
+
+`index.html` muestra el estado y las vistas de cada video. Para tener un enlace fijo: Settings > Pages > Deploy from a branch > `main` / `(root)`.
+
 ## Cambios comunes
 
 - Temas: edita `temas.txt` (H = Honduras, M = mundo).

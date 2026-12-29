@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tablero de videos de terror</title>
+<style>
+:root{--fondo:#f6f6f6;--sup:#fff;--tinta:#191919;--sec:#666;--linea:#e7e7e7;--barra:#2a78d6;--bien:#0aac23;--aviso:#fbb315;--serio:#f18a59;--mal:#dc3c3d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--fondo:#101010;--sup:#191919;--tinta:#efefef;--sec:#9c9c9c;--linea:#303030;--barra:#3987e5;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:auto;padding:20px 16px 48px}
+h1{font-size:1.45rem;line-height:1.2;margin:0 0 2px}
+h2{font-size:1.05rem;margin:0}
+a{color:inherit;text-underline-offset:3px}
+.sec{color:var(--sec);font-size:.875rem}
+.cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+button{font:inherit;font-size:.9rem;color:var(--tinta);background:var(--sup);border:1px solid var(--linea);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible{outline:2px solid var(--barra);outline-offset:2px}
+.cifras{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:24px}
+@media(min-width:640px){.cifras{grid-template-columns:repeat(4,1fr)}}
+.cifra{background:var(--sup);border:1px solid var(--linea);border-radius:10px;padding:12px 14px}
+.cifra b{display:block;font-size:1.6rem;line-height:1.2;font-weight:650}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
+.dia{display:flex;gap:6px}
+.dia button{width:44px;padding:0}
+ol,ul{list-style:none;margin:0 0 28px;padding:0;background:var(--sup);border:1px solid var(--linea);border-radius:10px;overflow:hidden}
+li{padding:12px 14px;border-top:1px solid var(--linea)}
+li:first-child{border-top:0}
+.turno{display:grid;grid-template-columns:5.6rem 1fr;gap:4px 10px}
+.turno time{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tit{font-weight:600;overflow-wrap:anywhere}
+.est{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
+.est svg{width:16px;height:16px;flex:none}
+.num{font-variant-numeric:tabular-nums}
+.top .fila{display:flex;justify-content:space-between;gap:12px}
+.riel{height:8px;margin-top:6px}
+.riel i{display:block;height:8px;min-width:2px;background:var(--barra);border-radius:0 4px 4px 0}
+.vacio{padding:16px 14px;color:var(--sec)}
+#aviso{background:var(--sup);border:1px solid var(--serio);border-radius:10px;padding:10px 14px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<main>
+  <div class="cab">
+    <div><h1>Videos de terror</h1><div class="sec" id="act">Cargando…</div></div>
+    <button id="ref">Actualizar</button>
+  </div>
+  <div id="aviso" role="status" hidden></div>
+  <section class="cifras" id="cifras" aria-label="Resumen"></section>
+  <div class="barra">
+    <h2 id="fecha"></h2>
+    <div class="dia"><button id="ant" aria-label="Día anterior">‹</button><button id="sig" aria-label="Día siguiente">›</button></div>
+  </div>
+  <ol id="turnos"></ol>
+  <div class="barra"><h2>Más vistos</h2><button id="xls">Descargar para Excel</button></div>
+  <ul id="top" class="top"></ul>
+  <p class="sec" id="pie"></p>
+</main>
+<script>
+const REPO='ordonezm089-coder/Terror-tiktok', TZ='America/Tegucigalpa', MIN=6e4, DIA=864e5;
+const INICIO=Date.parse('2026-12-29T16:00:00Z');           // desde aquí corre el automático
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const f=(o)=>new Intl.DateTimeFormat('es-HN',{timeZone:TZ,...o});
+const hora=t=>f({hour:'numeric',minute:'2-digit',hour12:true}).format(t);
+const clave=t=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
+const n=v=>v==null?'—':v.toLocaleString('es-HN');
+let D={hist:[],est:[],medido:null,corr:[],cron:[],temas:[]}, dia=clave(Date.now());
+
+async function traer(){
+  const raw=a=>fetch(`https://raw.githubusercontent.com/${REPO}/main/${a}?t=${Date.now()}`,{cache:'no-store'});
+  const malos=[], pide=async(p,como,nombre)=>{try{const r=await p;if(!r.ok)throw 0;return await como(r)}catch{malos.push(nombre);return null}};
+  const [h,e,y,t,c]=await Promise.all([
+    pide(raw('historial.json'),r=>r.json(),'historial'),
+    pide(raw('estadisticas.json'),r=>r.json(),'estadísticas'),
+    pide(raw('.github/workflows/terror.yml'),r=>r.text(),'horarios'),
+    pide(raw('temas.txt'),r=>r.text(),'temas'),
+    pide(fetch(`https://api.github.com/repos/${REPO}/actions/workflows/terror.yml/runs?per_page=100`),r=>r.json(),'corridas')]);
+  if(h)D.hist=h;
+  if(e){D.est=e.publicaciones;D.medido=Date.parse(e.actualizado)}
+  if(y)D.cron=[...y.matchAll(/^\s*- cron: "(\d+) (\d+) \* \* \*"/gm)].map(m=>[+m[2],+m[1]]);
+  if(t)D.temas=t.split('\n').filter(l=>l.includes('|')&&!l.trim().startsWith('#')).map(l=>l.split('|')[1].trim());
+  if(c)D.corr=c.workflow_runs;D.sinCorr=!c;
+  $('aviso').hidden=!malos.length;
+  $('aviso').textContent=malos.length?`No se pudo leer: ${malos.join(', ')}. Los demás datos sí están al día. Intenta de nuevo en unos minutos.`:'';
+  $('act').textContent=(malos.length===5?'Sin conexión, ':'Actualizado a las ')+hora(Date.now());
+  pintar();
+}
+// Une cada registro con lo que midió Buffer (por id, o por hora en el primero)
+function datos(h){
+  const t=Date.parse(h.fecha);
+  const p=D.est.find(x=>h.post&&x.id===h.post)||(!h.post&&['enviado','publicado'].includes(h.estado)?D.est.find(x=>Math.abs(Date.parse(x.enviado)-t)<20*MIN):null);
+  const m=p?.metricas||{};
+  let e=h.estado; if(p||e==='publicado')e='publicado';
+  return {titulo:h.titulo||h.tema||'Video sin título',estado:e,motivo:h.motivo,programado:h.programado?Date.parse(h.programado):null,
+    salio:p?Date.parse(p.enviado):h.publicado?Date.parse(h.publicado):e==='enviado'?t:null,inicio:t,enlace:p?.enlace,corrida:h.corrida,
+    vistas:m.views,gusta:m.reactions,coment:m.comments,comp:m.shares};
+}
+const EST={publicado:['Publicado','bien','M3 8.5l3.2 3.2L13 5'],enviado:['Enviado, falta confirmar','aviso','M8 4v5M8 11.5v.5'],
+ 'sin confirmar':['Sin confirmar, revisa Buffer','aviso','M8 4v5M8 11.5v.5'],rechazado:['TikTok lo rechazó','mal','M4.5 4.5l7 7M11.5 4.5l-7 7'],
+ fallo:['Falló','mal','M4.5 4.5l7 7M11.5 4.5l-7 7'],proceso:['Creándose ahora','barra','M8 4.5V8l2.5 1.5'],espera:['Programado','sec','M8 4.5V8l2.5 1.5'],
+ atraso:['Atrasado por GitHub','serio','M8 4v5M8 11.5v.5'],perdido:['No salió','mal','M4.5 4.5l7 7M11.5 4.5l-7 7'],nodato:['Sin datos por ahora','sec','M5 8h6'],apagado:['Automático apagado','sec','M5 8h6']};
+function chip(e,extra){
+  const [tx,col,d]=EST[e]||[e,'sec','M5 8h6'], s=el('span','est');
+  s.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="var(--${col})" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="7" stroke-width="1.4"/><path d="${d}"/></svg>`;
+  s.append(tx+(extra||'')); return s;
+}
+// Todos los turnos (según las líneas cron) de un día de Honduras
+function turnos(k){
+  const base=Date.parse(k+'T00:00:00Z'), l=[];
+  for(const d of [0,1])for(const [h,m] of D.cron){const t=base+d*DIA+h*36e5+m*MIN;if(clave(t)===k&&t>=INICIO)l.push(t)}
+  return l.sort((a,b)=>a-b);
+}
+function lineas(k){
+  const v=D.hist.map(datos), ts=turnos(k), ahora=Date.now();
+  const usados=new Set(D.hist.filter(h=>h.estado!=='fallo').map(h=>h.tema)), prox=D.temas.filter(t=>!usados.has(t));
+  const curso=D.corr.some(c=>c.status!=='completed')?1:0, futuros=[]; for(let i=0;i<8&&futuros.length<40;i++)futuros.push(...turnos(clave(ahora+i*DIA)).filter(t=>t>ahora));
+  const l=ts.map((t,i)=>{
+    const r=v.find(x=>x.programado===t); if(r)return {t,...r};
+    const fin=ts[i+1]||t+150*MIN;
+    const c=D.corr.find(c=>c.event==='schedule'&&Date.parse(c.created_at)>=t-MIN&&Date.parse(c.created_at)<fin&&!v.some(x=>String(x.corrida)===String(c.id)));
+    let e; if(c)e=c.status!=='completed'?'proceso':c.conclusion==='skipped'?'apagado':c.conclusion==='success'?'enviado':'fallo';
+    else e=ahora<t?'espera':D.sinCorr?'nodato':ahora<t+90*MIN?'atraso':'perdido';
+    const j=futuros.indexOf(t);
+    return {t,estado:e,titulo:e==='espera'?(prox[j+curso]||'Tema elegido por la IA'):e==='proceso'?prox[0]||'':'',corrida:c?.id};
+  });
+  for(const x of v)if(!x.programado&&clave(x.inicio)===k)l.push({t:x.salio||x.inicio,manual:true,...x});
+  return l.sort((a,b)=>a.t-b.t);
+}
+function pintar(){
+  const v=D.hist.map(datos), pub=v.filter(x=>x.estado==='publicado'), hoy=clave(Date.now());
+  const lh=lineas(hoy), meta=turnos(hoy).length, sig=[...lh,...lineas(clave(Date.now()+DIA))].find(x=>x.estado==='espera');
+  const suma=k=>pub.reduce((a,x)=>a+(x[k]||0),0);
+  $('cifras').replaceChildren(...[
+    ['Publicados hoy',`${lh.filter(x=>x.estado==='publicado'&&!x.manual).length} de ${meta}`],
+    ['Próximo video',sig?hora(sig.t):'—'],['Publicados en total',n(pub.length)],['Vistas en total',n(suma('vistas'))]
+  ].map(([a,b])=>{const c=el('div','cifra');c.append(el('span','sec',a),el('b','',b));return c}));
+  const m=Date.parse(dia+'T18:00:00Z'), tx=f({weekday:'long',day:'numeric',month:'long'}).format(m);
+  $('fecha').textContent=dia===hoy?`Hoy, ${tx}`:tx[0].toUpperCase()+tx.slice(1);
+  $('ant').disabled=dia<=clave(Math.min(INICIO,...v.map(x=>x.inicio)));
+  $('sig').disabled=dia>=clave(Date.now()+DIA);
+  const l=lineas(dia);
+  $('turnos').replaceChildren(...(l.length?l.map(x=>{
+    const li=el('li','turno'), c=el('div'); li.append(el('time','',hora(x.t)),c);
+    if(x.titulo){const t=el(x.enlace?'a':'div','tit',x.titulo);if(x.enlace){t.href=x.enlace;t.target='_blank';t.rel='noopener'}c.append(t)}
+    const p=el('div'); let ex='';
+    if(x.estado==='publicado'&&x.salio){const at=Math.round((x.salio-x.t)/MIN);ex=x.manual?', lanzado a mano':` a las ${hora(x.salio)}`+(at>30?` (${at} min después)`:'')}
+    p.append(chip(x.estado,ex)); c.append(p);
+    if(x.motivo)c.append(el('div','sec',x.motivo));
+    if(x.vistas!=null)c.append(el('div','sec num',`${n(x.vistas)} vistas, ${n(x.gusta)} me gusta, ${n(x.coment)} comentarios, ${n(x.comp)} compartidos`));
+    else if(x.estado==='publicado')c.append(el('div','sec','Vistas aún sin medir'));
+    if(x.corrida&&['fallo','rechazado','sin confirmar'].includes(x.estado)){const a=el('a','sec','Ver el error en GitHub');a.href=`https://github.com/${REPO}/actions/runs/${x.corrida}`;a.target='_blank';a.rel='noopener';c.append(a)}
+    return li}):[el('li','vacio','No hay videos en este día.')]));
+  const top=pub.filter(x=>x.vistas>0).sort((a,b)=>b.vistas-a.vistas).slice(0,10), mx=top[0]?.vistas;
+  $('top').replaceChildren(...(top.length?top.map(x=>{
+    const li=el('li'),fi=el('div','fila'),t=el(x.enlace?'a':'span','',x.titulo),r=el('div','riel'),b=el('i');
+    if(x.enlace){t.href=x.enlace;t.target='_blank';t.rel='noopener'}
+    fi.append(t,el('span','num',n(x.vistas)));b.style.width=x.vistas/mx*100+'%';r.append(b);li.append(fi,r);
+    li.title=`${n(x.gusta)} me gusta, ${n(x.coment)} comentarios`;return li}):[el('li','vacio','Todavía no hay vistas medidas.')]));
+  $('pie').textContent='Horas de Honduras. Las vistas vienen de Buffer, que las refresca más o menos una vez al día, así que TikTok puede mostrar más.'+(D.medido?` Última lectura: ${f({day:'numeric',month:'short'}).format(D.medido)}, ${hora(D.medido)}`:'');
+}
+function csv(){
+  const q=s=>{s=s==null?'':String(s);if(/^[=+\-@]/.test(s))s="'"+s;return `"${s.replace(/"/g,'""')}"`};
+  const fe=t=>t?clave(t):'',ho=t=>t?new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(t):'';
+  const fil=[['Día','Hora programada','Hora publicada','Título','Estado','Vistas','Me gusta','Comentarios','Compartidos','Enlace','Motivo']];
+  for(let t=Math.min(INICIO,...D.hist.map(h=>Date.parse(h.fecha))),fin=clave(Date.now()),k;(k=clave(t))<=fin;t+=DIA)
+    for(const x of lineas(k))fil.push([k,x.manual?'A mano':ho(x.t),ho(x.salio),x.titulo,(EST[x.estado]||[x.estado])[0],x.vistas,x.gusta,x.coment,x.comp,x.enlace,x.motivo]);
+  const a=el('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+fil.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='videos-terror.csv';document.body.append(a);a.click();a.remove();
+}
+const mover=d=>{dia=clave(Date.parse(dia+'T18:00:00Z')+d*DIA);pintar()};
+$('ant').onclick=()=>mover(-1);$('sig').onclick=()=>mover(1);$('xls').onclick=csv;
+$('ref').onclick=async()=>{$('ref').disabled=true;await traer();$('ref').disabled=false};
+traer();setInterval(()=>document.hidden||traer(),3*MIN);
+</script>
+</body>
+</html>

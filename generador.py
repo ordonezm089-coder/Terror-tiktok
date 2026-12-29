@@ -783,9 +783,12 @@ def estadisticas():
              edges{node{id text sentAt externalLink metricsUpdatedAt metrics{type name value}}}
              pageInfo{endCursor hasNextPage}}}"""
     lista, cursor = [], None
+    desde = min((h["fecha"] for h in leer_historial()), default="")
     for _ in range(6):
         d = buffer(q, f=50, a=cursor, i={"organizationId": org, "filter": {"status": ["sent"], "channelIds": [canal["id"]]}})["posts"]
         for n in (e["node"] for e in d["edges"]):
+            if (n["sentAt"] or "") < desde:      # solo los de este proyecto
+                continue
             lista.append({"id": n["id"], "enviado": n["sentAt"], "enlace": n["externalLink"],
                           "texto": (n["text"] or "").split("\n")[0][:120], "medido": n["metricsUpdatedAt"],
                           "metricas": {m["type"]: m["value"] for m in n["metrics"] or []}})
