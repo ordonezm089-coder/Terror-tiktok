@@ -122,7 +122,7 @@ function lineas(k){
   const libre=ult&&(!vale(ult)&&ahora-ult<140*MIN), curso=libre||v.some(x=>x.estado==='proceso')?1:0, futuros=[]; for(let i=0;i<8&&futuros.length<40;i++)futuros.push(...turnos(clave(ahora+i*DIA)).filter(t=>t>ahora));
   const l=ts.map((t,i)=>{
     const r=vale(t); if(r)return {t,...r,titulo:r.titulo||(r.estado==='proceso'?prox[0]:'')||'Video sin título'};
-    const fin=ts[i+1]||t+150*MIN, cs=D.corr.filter(c=>c.event==='schedule'&&Date.parse(c.created_at)>=t-MIN&&Date.parse(c.created_at)<fin);
+    const fin=ts[i+1]||t+150*MIN, cs=D.corr.filter(c=>c.event!=='push'&&Date.parse(c.created_at)>=t-MIN&&Date.parse(c.created_at)<fin);
     const e=ahora<t?'espera':cs.length&&cs.every(c=>c.conclusion==='skipped')?'apagado':ahora<t+140*MIN?'atraso':D.sinCorr?'nodato':'perdido';
     const j=futuros.indexOf(t);
     return {t,estado:e,titulo:e==='espera'?(prox[j+curso]||'Tema elegido por la IA'):e==='atraso'?prox[0]||'':''};

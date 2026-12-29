@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       publicar:
-        description: "¿Publicar en TikTok?"
+        description: "¿Publicar en TikTok? (turno = solo si toca por horario)"
         type: choice
-        options: ["no", "si"]
+        options: ["no", "si", "turno"]
         default: "no"
       tema:
         description: "Tema (opcional; vacío = el siguiente de la lista)"
@@ -32,7 +32,7 @@ concurrency:
 jobs:
   video:
     # Lo programado solo corre si creaste la variable ACTIVO con valor: si
-    if: github.event_name == 'workflow_dispatch' || vars.ACTIVO == 'si'
+    if: (github.event_name == 'workflow_dispatch' && inputs.publicar != 'turno') || vars.ACTIVO == 'si'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -67,7 +67,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          PUBLICAR: ${{ github.event_name == 'schedule' && 'si' || inputs.publicar }}
+          PUBLICAR: ${{ (github.event_name == 'schedule' || inputs.publicar == 'turno') && 'si' || inputs.publicar }}
           TEMA: ${{ inputs.tema }}
         run: python generador.py
       - name: Guardar el video para descargarlo

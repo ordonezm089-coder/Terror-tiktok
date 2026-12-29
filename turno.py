@@ -31,7 +31,8 @@ def main():
     historial = json.loads(arch.read_text("utf-8"))
     ahora = datetime.now(timezone.utc)
     corrida = os.environ["GITHUB_RUN_ID"]
-    horario = os.environ["GITHUB_EVENT_NAME"] == "schedule"
+    # "turno" lo manda el reloj externo (cron-job.org): cuenta igual que el horario de GitHub
+    horario = os.environ["GITHUB_EVENT_NAME"] == "schedule" or os.getenv("PUBLICAR") == "turno"
     publicar = horario or os.getenv("PUBLICAR") == "si"
     turno = pendiente(historial, (RAIZ / ".github/workflows/terror.yml").read_text("utf-8"), ahora) if publicar else None
     hacer = not (horario and not turno) and not (publicar and any(x.get("corrida") == corrida for x in historial))
