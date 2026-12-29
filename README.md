@@ -1,0 +1,25 @@
+# Terror HN: videos automáticos para TikTok
+
+Cada día a las 6:47 p. m. de Honduras: escribe una historia, la narra, arma el video y lo publica.
+
+## Puesta en marcha
+
+1. **Claves** (las tres tienen opción gratis):
+   - Gemini: aistudio.google.com, "Get API key"
+   - Pexels: pexels.com/api
+   - Buffer: conecta tu TikTok y crea la clave en publish.buffer.com/settings/api,
+     con permisos para leer la cuenta, crear publicaciones y `assets:write` / `assets:read`
+2. **Guárdalas en GitHub**, en el repositorio: Settings > Secrets and variables > Actions > Secrets:
+   `GEMINI_API_KEY`, `PEXELS_API_KEY`, `BUFFER_API_KEY`. Nunca las escribas en el código.
+3. **Prueba sin publicar**: Actions > Video de terror > Run workflow, con "¿Publicar?" en `no`.
+   Al terminar, descarga el video desde "Artifacts".
+4. **Publica uno a mano**: lo mismo, con `si`.
+5. **Enciende el automático**: Settings > Secrets and variables > Actions > Variables:
+   crea `ACTIVO` con valor `si`. Para apagarlo, cámbialo a `no`.
+
+## Cambios comunes
+
+- Temas: edita `temas.txt` (H = Honduras, M = mundo).
+- Hora: línea `cron` de `.github/workflows/terror.yml`. Está en UTC: hora de Honduras + 6.
+- Voz, estilo, música y hashtags: sección AJUSTES de `generador.py`.
+- `historial.json` evita repetir temas; no lo borres.

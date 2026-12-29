@@ -1,0 +1,67 @@
+name: Video de terror
+
+on:
+  schedule:
+    # Todos los días a las 6:47 p. m. de Honduras (00:47 UTC)
+    - cron: "47 0 * * *"
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "¿Publicar en TikTok?"
+        type: choice
+        options: ["no", "si"]
+        default: "no"
+      tema:
+        description: "Tema (opcional; vacío = el siguiente de la lista)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: video-terror
+  cancel-in-progress: false
+
+jobs:
+  video:
+    # Lo programado solo corre si creaste la variable ACTIVO con valor: si
+    if: github.event_name == 'workflow_dispatch' || vars.ACTIVO == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar programas
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q -r requirements.txt
+      - name: Crear (y publicar) el video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          PUBLICAR: ${{ github.event_name == 'schedule' && 'si' || inputs.publicar }}
+          TEMA: ${{ inputs.tema }}
+        run: python generador.py
+      - name: Guardar el video para descargarlo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: |
+            salida/video.mp4
+            salida/historia.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Guardar historial
+        if: always()
+        run: |
+          git config user.name "robot-terror"
+          git config user.email "robot-terror@users.noreply.github.com"
+          git add historial.json
+          git diff --cached --quiet || (git commit -m "Historial de videos" && git pull --rebase && git push)

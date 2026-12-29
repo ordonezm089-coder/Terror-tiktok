@@ -1,0 +1,23 @@
+# Un tema por línea. El programa toma el primero que no haya usado.
+# H = leyendas y terror de Honduras    M = misterios del mundo
+# Cuando se acaban, la IA propone temas nuevos.
+H | La Sucia, la mujer que espera junto al río
+M | El barco Mary Celeste, hallado sin su tripulación
+H | El Cadejo blanco y el Cadejo negro
+M | El incidente del paso Dyatlov
+H | La Taconuda
+M | Los fareros desaparecidos de las islas Flannan
+H | La carreta sin bueyes que suena de madrugada
+M | El manuscrito Voynich, el libro que nadie puede leer
+H | El Sisimite de las montañas
+M | La colonia perdida de Roanoke
+H | El Duende que se lleva a los niños al monte
+M | El hombre de Somerton y el mensaje Tamam Shud
+H | La Ciudad Blanca, la ciudad perdida de La Mosquitia
+M | La señal Wow! que llegó del espacio
+H | Las calaveras brillantes de las cuevas de Talgua
+M | La epidemia de baile de Estrasburgo de 1518
+H | La lluvia de peces de Yoro
+M | El zumbido que solo algunos oyen en Taos
+H | El Comelenguas que atacaba al ganado
+M | Los niños verdes de Woolpit
