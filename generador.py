@@ -3,7 +3,7 @@
   1. Gemini escribe la historia        4. ffmpeg arma el video con subtítulos
   2. Gemini TTS la narra               5. Buffer la publica en TikTok
      (respaldo gratis: Supertonic)
-  3. Pexels pone los fondos (respaldo: escenas dibujadas)
+  3. Pixabay (o Pexels) pone los fondos (respaldo: escenas dibujadas)
 
 Uso:  python generador.py                     (usa variables de entorno)
       python generador.py --historia x.json   (se salta la escritura con IA)
@@ -329,6 +329,36 @@ def buscar_pexels(consulta, usados):
     return None
 
 
+def buscar_pixabay(consulta, usados, cache={}):
+    clave = os.getenv("PIXABAY_API_KEY", "").strip()
+    if not clave:
+        return None
+    for q in dict.fromkeys((consulta, " ".join(consulta.split()[:2]), "foggy forest night", "dark clouds moon")):
+        if q not in cache:
+            try:
+                u = "https://pixabay.com/api/videos/?" + urllib.parse.urlencode(
+                    {"key": clave, "q": q[:100], "video_type": "film", "safesearch": "true", "per_page": 30})
+                cache[q] = json.loads(http(u)).get("hits", [])
+            except (ErrorHTTP, OSError, ValueError) as e:
+                print(f"  Pixabay: {e}")
+                return None
+        op = []
+        for v in cache[q]:
+            arch = [f for f in v["videos"].values() if f.get("url") and (f.get("height") or 0) >= 720
+                    and 0 < (f.get("size") or 0) < 90e6]
+            if v["id"] in usados or not arch:
+                continue
+            grandes = [f for f in arch if f["height"] >= 1400]
+            f = min(grandes, key=lambda f: f["height"]) if grandes else max(arch, key=lambda f: f["height"])
+            op.append((f["height"] <= f["width"], v, f))       # primero los verticales
+        if op:
+            op.sort(key=lambda o: o[0])
+            _, v, f = random.choice(op[:6])                    # varía entre los mejores
+            usados.add(v["id"])
+            return f["url"], v.get("user", "")
+    return None
+
+
 def _arbol(d, x, base, alto, rng, color):
     def rama(x0, y0, ang, largo, grosor):
         x1, y1 = x0 + math.cos(ang) * largo, y0 + math.sin(ang) * largo
@@ -374,7 +404,7 @@ def _mujer(d, x, y, h, pelo, vestido):
 
 
 def escena_dibujada(i, consulta, carpeta, semilla):
-    """Tres capas con paralaje + neblina. Se usa cuando no hay video de Pexels."""
+    """Tres capas con paralaje + neblina. Se usa cuando no hay video de archivo."""
     rng = random.Random(f"{semilla}-{i}")
     q = consulta.lower()
     W = ANCHO + 240
@@ -449,7 +479,9 @@ def armar_clip(i, consulta, dur, usados, creditos, carpeta, semilla):
     cuadros = max(int(round(dur * FPS)), 1)
     cod = ["-frames:v", cuadros, "-r", FPS, "-c:v", "libx264", "-preset", "veryfast", "-crf", 18,
            "-pix_fmt", "yuv420p", "-an", tmp]
-    hallado = buscar_pexels(consulta, usados)
+    hallado, fuente = buscar_pixabay(consulta, usados), "Pixabay"
+    if not hallado:
+        hallado, fuente = buscar_pexels(consulta, usados), "Pexels"
     if hallado:
         try:
             crudo = carpeta / f"crudo{i:02d}.mp4"
@@ -461,7 +493,7 @@ def armar_clip(i, consulta, dur, usados, creditos, carpeta, semilla):
             crudo.unlink()
             tmp.replace(final)
             if hallado[1]:
-                creditos.append(hallado[1])
+                creditos.append(f"{hallado[1]} / {fuente}")
             return final
         except (RuntimeError, OSError) as e:
             print(f"  clip {i}: {e}; uso escena dibujada")
@@ -758,7 +790,7 @@ def main():
     print("5) Publicación")
     texto = f"{historia['descripcion']}\n\n{' '.join(dict.fromkeys(historia['hashtags'] + HASHTAGS_FIJOS.split()))}"
     if creditos:
-        texto += "\n\nVideos: Pexels (" + ", ".join(creditos[:6]) + ")"
+        texto += "\n\nVideos: " + ", ".join(creditos[:6])
     reg = {"fecha": datetime.now(timezone.utc).isoformat(timespec="minutes"), "tipo": tipo, "tema": tema,
            "titulo": historia["titulo"]}
 

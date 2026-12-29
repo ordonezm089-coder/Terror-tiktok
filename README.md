@@ -6,16 +6,18 @@ Cada día a las 6:47 p. m. de Honduras: escribe una historia, la narra, arma el 
 
 1. **Claves** (las tres tienen opción gratis):
    - Gemini: aistudio.google.com, "Get API key"
-   - Pexels: pexels.com/api
+   - Pixabay: pixabay.com/api/docs (con sesión iniciada, la clave sale en esa página)
    - Buffer: conecta tu TikTok y crea la clave en publish.buffer.com/settings/api,
      con permisos para leer la cuenta, crear publicaciones y `assets:write` / `assets:read`
 2. **Guárdalas en GitHub**, en el repositorio: Settings > Secrets and variables > Actions > Secrets:
-   `GEMINI_API_KEY`, `PEXELS_API_KEY`, `BUFFER_API_KEY`. Nunca las escribas en el código.
+   `GEMINI_API_KEY`, `PIXABAY_API_KEY`, `BUFFER_API_KEY`. Nunca las escribas en el código.
 3. **Prueba sin publicar**: Actions > Video de terror > Run workflow, con "¿Publicar?" en `no`.
    Al terminar, descarga el video desde "Artifacts".
 4. **Publica uno a mano**: lo mismo, con `si`.
 5. **Enciende el automático**: Settings > Secrets and variables > Actions > Variables:
    crea `ACTIVO` con valor `si`. Para apagarlo, cámbialo a `no`.
+
+`PEXELS_API_KEY` es opcional: Pexels pausó las claves nuevas. Sin claves de video se usan escenas dibujadas.
 
 ## Cambios comunes
 
