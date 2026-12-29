@@ -10,7 +10,7 @@ Uso:  python generador.py                     (usa variables de entorno)
 """
 import argparse, base64, io, json, math, os, random, re, subprocess, tarfile, time
 import urllib.error, urllib.parse, urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -72,7 +72,7 @@ def elegir_tema(historial):
     if os.getenv("TEMA", "").strip():
         t = os.environ["TEMA"].strip()
         return ("H" if "hondur" in t.lower() else "M"), t
-    usados = {h.get("tema") for h in historial}
+    usados = {h.get("tema") for h in historial if h.get("estado") != "fallo"}
     for linea in (RAIZ / "temas.txt").read_text("utf-8").splitlines():
         if "|" in linea and not linea.lstrip().startswith("#"):
             tipo, tema = (x.strip() for x in linea.split("|", 1))
@@ -110,7 +110,7 @@ def validar(h):
 
 
 def escribir_historia(tipo, tema, historial):
-    previos = "; ".join(h["titulo"] for h in historial[-200:]) or "ninguno"
+    previos = "; ".join(h["titulo"] for h in historial[-200:] if h.get("titulo")) or "ninguno"
     if tipo == "H":
         marco = ("una leyenda o relato de terror de la tradición oral de Honduras. Ambienta con detalles "
                  "hondureños creíbles. Nárrala como leyenda (cuentan que, dicen los abuelos), no como noticia")
@@ -749,7 +749,7 @@ def publicar(org, canal, texto, registrar):
         raise SystemExit(f"Se cortó la conexión al publicar; revisa Buffer antes de repetir. {e}")
     if "post" not in r:
         raise SystemExit("Buffer rechazó la publicación: " + r.get("message", "?"))
-    registrar("enviado")
+    registrar("enviado", post=r["post"]["id"])
     for _ in range(20):
         time.sleep(15)
         try:
@@ -757,24 +757,74 @@ def publicar(org, canal, texto, registrar):
         except (RuntimeError, OSError):
             continue
         if p["status"] == "sent":
+            registrar("publicado", publicado=datetime.now(timezone.utc).isoformat(timespec="minutes"))
             return print("   Publicado en TikTok")
         if p["status"] == "error":
-            registrar("error")
-            raise SystemExit("TikTok no aceptó el video: " + (p.get("error") or {}).get("message", "?"))
+            motivo = (p.get("error") or {}).get("message", "?")
+            registrar("rechazado", motivo=motivo)
+            raise SystemExit("TikTok no aceptó el video: " + motivo)
     print("   Buffer lo recibió y sigue enviándolo; revisa la app de Buffer")
+
+
+def hora_programada():
+    """Hora (UTC) a la que tocaba esta corrida, según la línea cron que la lanzó."""
+    m = re.match(r"(\d+) (\d+) ", os.getenv("CRON", ""))
+    if not m:
+        return None
+    ahora = datetime.now(timezone.utc)
+    t = ahora.replace(hour=int(m[2]), minute=int(m[1]), second=0, microsecond=0)
+    return (t if t <= ahora else t - timedelta(days=1)).isoformat(timespec="minutes")
+
+
+def estadisticas():
+    """Guarda en estadisticas.json el enlace y los números de cada publicación hecha con Buffer."""
+    org, canal = canal_tiktok()
+    q = """query($f:Int!,$a:String,$i:PostsInput!){posts(first:$f,after:$a,input:$i){
+             edges{node{id text sentAt externalLink metricsUpdatedAt metrics{type name value}}}
+             pageInfo{endCursor hasNextPage}}}"""
+    lista, cursor = [], None
+    for _ in range(6):
+        d = buffer(q, f=50, a=cursor, i={"organizationId": org, "filter": {"status": ["sent"], "channelIds": [canal["id"]]}})["posts"]
+        for n in (e["node"] for e in d["edges"]):
+            lista.append({"id": n["id"], "enviado": n["sentAt"], "enlace": n["externalLink"],
+                          "texto": (n["text"] or "").split("\n")[0][:120], "medido": n["metricsUpdatedAt"],
+                          "metricas": {m["type"]: m["value"] for m in n["metrics"] or []}})
+        cursor = d["pageInfo"]["endCursor"]
+        if not d["pageInfo"]["hasNextPage"]:
+            break
+    (RAIZ / "estadisticas.json").write_text(json.dumps(
+        {"actualizado": datetime.now(timezone.utc).isoformat(timespec="minutes"), "publicaciones": lista},
+        ensure_ascii=False, indent=1), "utf-8")
+    print(f"{len(lista)} publicaciones; métricas: {sorted({k for p in lista for k in p['metricas']})}")
 
 
 def main():
     ar = argparse.ArgumentParser()
     ar.add_argument("--historia")
+    ar.add_argument("--estadisticas", action="store_true")
     op = ar.parse_args()
+    if op.estadisticas:
+        return estadisticas()
+    historial = leer_historial()
+    reg = {"fecha": datetime.now(timezone.utc).isoformat(timespec="minutes"), "programado": hora_programada(),
+           "corrida": os.getenv("GITHUB_RUN_ID")}
+    try:
+        crear(op, historial, reg)
+    except BaseException as e:
+        # Deja anotado el fallo para el tablero (el tema queda libre para otro intento)
+        if os.getenv("PUBLICAR", "no").lower() in ("si", "sí") and "estado" not in reg:
+            reg.update(estado="fallo", motivo=str(e)[:200] or type(e).__name__)
+            HISTORIAL.write_text(json.dumps(historial + [reg], ensure_ascii=False, indent=1), "utf-8")
+        raise
+
+
+def crear(op, historial, reg):
     SALIDA.mkdir(exist_ok=True)
     va = os.getenv("PUBLICAR", "no").lower() in ("si", "sí")
     faltan = [k for k, nec in (("GEMINI_API_KEY", not op.historia), ("BUFFER_API_KEY", va)) if nec and not os.getenv(k)]
     if faltan:
         raise SystemExit("Faltan estos secretos en GitHub: " + ", ".join(faltan))
     destino = canal_tiktok() if va else None      # falla temprano si algo no está conectado
-    historial = leer_historial()
     print("1) Historia")
     if op.historia:
         tipo, tema, historia = "H", None, validar(json.loads(Path(op.historia).read_text("utf-8")))
@@ -782,6 +832,7 @@ def main():
         tipo, tema = elegir_tema(historial)
         historia = escribir_historia(tipo, tema, historial)
     print("   " + historia["titulo"])
+    reg.update(tipo=tipo, tema=tema, titulo=historia["titulo"])
     (SALIDA / "historia.json").write_text(json.dumps(historia, ensure_ascii=False, indent=1), "utf-8")
     creditos = montar(historia, len(historial) + 1)
     print(f"   Listo: {(SALIDA / 'video.mp4').stat().st_size / 1e6:.1f} MB")
@@ -795,11 +846,9 @@ def main():
     texto = f"{str(historia['descripcion']).replace('#', '')}\n\n{' '.join(etiquetas)}"
     if creditos:
         texto += "\n\nVideos: " + ", ".join(creditos[:6])
-    reg = {"fecha": datetime.now(timezone.utc).isoformat(timespec="minutes"), "tipo": tipo, "tema": tema,
-           "titulo": historia["titulo"]}
 
-    def registrar(estado):
-        reg["estado"] = estado
+    def registrar(estado, **mas):
+        reg.update(estado=estado, **mas)
         HISTORIAL.write_text(json.dumps(historial + [reg], ensure_ascii=False, indent=1), "utf-8")
     publicar(*destino, texto[:2100], registrar)
 

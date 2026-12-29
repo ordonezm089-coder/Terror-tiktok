@@ -1,0 +1,40 @@
+name: Estadísticas
+
+on:
+  workflow_run:
+    workflows: ["Video de terror"]
+    types: [completed]
+  schedule:
+    - cron: "37 13 * * *"   # 7:37 a. m. de Honduras
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: estadisticas
+  cancel-in-progress: false
+
+jobs:
+  leer:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pillow soundfile
+      - name: Leer Buffer
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python generador.py --estadisticas
+      - name: Guardar
+        run: |
+          git config user.name "robot-terror"
+          git config user.email "robot-terror@users.noreply.github.com"
+          git add estadisticas.json
+          git diff --cached --quiet || (git commit -qm "Estadísticas" && git pull -q --rebase && git push -q)
