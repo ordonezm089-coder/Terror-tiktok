@@ -43,6 +43,11 @@
   "fecha": "2026-12-29T23:48+00:00",
   "programado": "2026-12-29T23:47+00:00",
   "corrida": "52639916406",
-  "estado": "proceso"
+  "tipo": "H",
+  "tema": "La Taconuda",
+  "titulo": "El terror de La Taconuda",
+  "estado": "publicado",
+  "post": "6b34482183506ddaddfd6a61",
+  "publicado": "2026-12-29T23:56+00:00"
  }
 ]
