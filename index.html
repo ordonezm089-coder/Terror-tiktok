@@ -95,14 +95,15 @@ function datos(h){
   const p=D.est.find(x=>h.post&&x.id===h.post)||(!h.post&&['enviado','publicado'].includes(h.estado)?D.est.find(x=>Math.abs(Date.parse(x.enviado)-t)<20*MIN):null);
   const m=p?.metricas||{};
   let e=h.estado; if(p||e==='publicado')e='publicado';
-  return {titulo:h.titulo||h.tema||'Video sin título',estado:e,motivo:h.motivo,programado:h.programado?Date.parse(h.programado):null,
+  if(e==='proceso'&&Date.now()-t>60*MIN)e='fallo';
+  return {titulo:h.titulo||h.tema||'',estado:e,motivo:h.motivo,programado:h.programado?Date.parse(h.programado):null,
     salio:p?Date.parse(p.enviado):h.publicado?Date.parse(h.publicado):e==='enviado'?t:null,inicio:t,enlace:p?.enlace,corrida:h.corrida,
     vistas:m.views,gusta:m.reactions,coment:m.comments,comp:m.shares};
 }
 const EST={publicado:['Publicado','bien','M3 8.5l3.2 3.2L13 5'],enviado:['Enviado, falta confirmar','aviso','M8 4v5M8 11.5v.5'],
  'sin confirmar':['Sin confirmar, revisa Buffer','aviso','M8 4v5M8 11.5v.5'],rechazado:['TikTok lo rechazó','mal','M4.5 4.5l7 7M11.5 4.5l-7 7'],
  fallo:['Falló','mal','M4.5 4.5l7 7M11.5 4.5l-7 7'],proceso:['Creándose ahora','barra','M8 4.5V8l2.5 1.5'],espera:['Programado','sec','M8 4.5V8l2.5 1.5'],
- atraso:['Atrasado por GitHub','serio','M8 4v5M8 11.5v.5'],perdido:['No salió','mal','M4.5 4.5l7 7M11.5 4.5l-7 7'],nodato:['Sin datos por ahora','sec','M5 8h6'],apagado:['Automático apagado','sec','M5 8h6']};
+ atraso:['Atrasado, se reintenta cada 20 min','serio','M8 4v5M8 11.5v.5'],perdido:['No salió','mal','M4.5 4.5l7 7M11.5 4.5l-7 7'],nodato:['Sin datos por ahora','sec','M5 8h6'],apagado:['Automático apagado','sec','M5 8h6']};
 function chip(e,extra){
   const [tx,col,d]=EST[e]||[e,'sec','M5 8h6'], s=el('span','est');
   s.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="var(--${col})" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="7" stroke-width="1.4"/><path d="${d}"/></svg>`;
@@ -117,15 +118,14 @@ function turnos(k){
 function lineas(k){
   const v=D.hist.map(datos), ts=turnos(k), ahora=Date.now();
   const usados=new Set(D.hist.filter(h=>h.estado!=='fallo').map(h=>h.tema)), prox=D.temas.filter(t=>!usados.has(t));
-  const curso=D.corr.some(c=>c.status!=='completed')?1:0, futuros=[]; for(let i=0;i<8&&futuros.length<40;i++)futuros.push(...turnos(clave(ahora+i*DIA)).filter(t=>t>ahora));
+  const vale=t=>v.findLast(x=>x.programado===t), ult=ts.filter(t=>t<=ahora).pop();
+  const libre=ult&&(!vale(ult)&&ahora-ult<140*MIN), curso=libre||v.some(x=>x.estado==='proceso')?1:0, futuros=[]; for(let i=0;i<8&&futuros.length<40;i++)futuros.push(...turnos(clave(ahora+i*DIA)).filter(t=>t>ahora));
   const l=ts.map((t,i)=>{
-    const r=v.find(x=>x.programado===t); if(r)return {t,...r};
-    const fin=ts[i+1]||t+150*MIN;
-    const c=D.corr.find(c=>c.event==='schedule'&&Date.parse(c.created_at)>=t-MIN&&Date.parse(c.created_at)<fin&&!v.some(x=>String(x.corrida)===String(c.id)));
-    let e; if(c)e=c.status!=='completed'?'proceso':c.conclusion==='skipped'?'apagado':c.conclusion==='success'?'enviado':'fallo';
-    else e=ahora<t?'espera':D.sinCorr?'nodato':ahora<t+90*MIN?'atraso':'perdido';
+    const r=vale(t); if(r)return {t,...r,titulo:r.titulo||(r.estado==='proceso'?prox[0]:'')||'Video sin título'};
+    const fin=ts[i+1]||t+150*MIN, cs=D.corr.filter(c=>c.event==='schedule'&&Date.parse(c.created_at)>=t-MIN&&Date.parse(c.created_at)<fin);
+    const e=ahora<t?'espera':cs.length&&cs.every(c=>c.conclusion==='skipped')?'apagado':ahora<t+140*MIN?'atraso':D.sinCorr?'nodato':'perdido';
     const j=futuros.indexOf(t);
-    return {t,estado:e,titulo:e==='espera'?(prox[j+curso]||'Tema elegido por la IA'):e==='proceso'?prox[0]||'':'',corrida:c?.id};
+    return {t,estado:e,titulo:e==='espera'?(prox[j+curso]||'Tema elegido por la IA'):e==='atraso'?prox[0]||'':''};
   });
   for(const x of v)if(!x.programado&&clave(x.inicio)===k)l.push({t:x.salio||x.inicio,manual:true,...x});
   return l.sort((a,b)=>a.t-b.t);

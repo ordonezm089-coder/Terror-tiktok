@@ -1,9 +1,6 @@
 name: Estadísticas
 
 on:
-  workflow_run:
-    workflows: ["Video de terror"]
-    types: [completed]
   schedule:
     - cron: "37 13 * * *"   # 7:37 a. m. de Honduras
   workflow_dispatch:
@@ -17,7 +14,6 @@ concurrency:
 
 jobs:
   leer:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

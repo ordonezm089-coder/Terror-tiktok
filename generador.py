@@ -10,7 +10,7 @@ Uso:  python generador.py                     (usa variables de entorno)
 """
 import argparse, base64, io, json, math, os, random, re, subprocess, tarfile, time
 import urllib.error, urllib.parse, urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -766,16 +766,6 @@ def publicar(org, canal, texto, registrar):
     print("   Buffer lo recibió y sigue enviándolo; revisa la app de Buffer")
 
 
-def hora_programada():
-    """Hora (UTC) a la que tocaba esta corrida, según la línea cron que la lanzó."""
-    m = re.match(r"(\d+) (\d+) ", os.getenv("CRON", ""))
-    if not m:
-        return None
-    ahora = datetime.now(timezone.utc)
-    t = ahora.replace(hour=int(m[2]), minute=int(m[1]), second=0, microsecond=0)
-    return (t if t <= ahora else t - timedelta(days=1)).isoformat(timespec="minutes")
-
-
 def estadisticas():
     """Guarda en estadisticas.json el enlace y los números de cada publicación hecha con Buffer."""
     org, canal = canal_tiktok()
@@ -808,9 +798,12 @@ def main():
     op = ar.parse_args()
     if op.estadisticas:
         return estadisticas()
-    historial = leer_historial()
-    reg = {"fecha": datetime.now(timezone.utc).isoformat(timespec="minutes"), "programado": hora_programada(),
-           "corrida": os.getenv("GITHUB_RUN_ID")}
+    # turno.py ya apartó el turno de esta corrida; aquí se completa ese registro
+    corrida, todos = os.getenv("GITHUB_RUN_ID"), leer_historial()
+    mio = next((h for h in todos if h.get("estado") == "proceso" and h.get("corrida") == corrida), {})
+    historial = [h for h in todos if h is not mio]
+    reg = {"fecha": datetime.now(timezone.utc).isoformat(timespec="minutes"), "programado": mio.get("programado"),
+           "corrida": corrida}
     try:
         crear(op, historial, reg)
     except BaseException as e:
