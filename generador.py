@@ -110,7 +110,7 @@ def validar(h):
 
 
 def escribir_historia(tipo, tema, historial):
-    previos = "; ".join(h["titulo"] for h in historial[-60:]) or "ninguno"
+    previos = "; ".join(h["titulo"] for h in historial[-200:]) or "ninguno"
     if tipo == "H":
         marco = ("una leyenda o relato de terror de la tradición oral de Honduras. Ambienta con detalles "
                  "hondureños creíbles. Nárrala como leyenda (cuentan que, dicen los abuelos), no como noticia")
@@ -788,7 +788,11 @@ def main():
     if not va:
         return print("5) Prueba: no se publicó nada")
     print("5) Publicación")
-    texto = f"{historia['descripcion']}\n\n{' '.join(dict.fromkeys(historia['hashtags'] + HASHTAGS_FIJOS.split()))}"
+    # Buffer acepta máximo 5 hashtags en TikTok, contando los de la descripción
+    fijos = [h for h in HASHTAGS_FIJOS.split() if tipo == "H" or h != "#honduras"]
+    propios = ["#" + re.sub(r"\W", "", h) for h in historia["hashtags"] if re.sub(r"\W", "", h)]
+    etiquetas = list({h.lower(): h for h in propios[:2] + fijos}.values())[:5]
+    texto = f"{str(historia['descripcion']).replace('#', '')}\n\n{' '.join(etiquetas)}"
     if creditos:
         texto += "\n\nVideos: " + ", ".join(creditos[:6])
     reg = {"fecha": datetime.now(timezone.utc).isoformat(timespec="minutes"), "tipo": tipo, "tema": tema,

@@ -1,6 +1,6 @@
 # Terror HN: videos automáticos para TikTok
 
-Cada día a las 6:47 p. m. de Honduras: escribe una historia, la narra, arma el video y lo publica.
+Publica 5 videos al día (10:17 a. m., 12:47, 3:17, 5:47 y 8:17 p. m. de Honduras): escribe la historia, la narra, arma el video y lo sube.
 
 ## Puesta en marcha
 
@@ -22,6 +22,6 @@ Cada día a las 6:47 p. m. de Honduras: escribe una historia, la narra, arma el 
 ## Cambios comunes
 
 - Temas: edita `temas.txt` (H = Honduras, M = mundo).
-- Hora: línea `cron` de `.github/workflows/terror.yml`. Está en UTC: hora de Honduras + 6.
+- Horas y cantidad: líneas `cron` de `.github/workflows/terror.yml`. Están en UTC: hora de Honduras + 6.
 - Voz, estilo, música y hashtags: sección AJUSTES de `generador.py`.
 - `historial.json` evita repetir temas; no lo borres.

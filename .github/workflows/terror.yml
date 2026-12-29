@@ -2,8 +2,12 @@ name: Video de terror
 
 on:
   schedule:
-    # Todos los días a las 6:47 p. m. de Honduras (00:47 UTC)
-    - cron: "47 0 * * *"
+    # 5 al día. Hora de Honduras = UTC - 6
+    - cron: "17 16 * * *"   # 10:17 a. m.
+    - cron: "47 18 * * *"   # 12:47 p. m.
+    - cron: "17 21 * * *"   #  3:17 p. m.
+    - cron: "47 23 * * *"   #  5:47 p. m.
+    - cron: "17 2 * * *"    #  8:17 p. m.
   workflow_dispatch:
     inputs:
       publicar:
