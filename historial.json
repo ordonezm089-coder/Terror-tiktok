@@ -98,6 +98,11 @@
   "fecha": "2026-12-30T23:48+00:00",
   "programado": "2026-12-30T23:47+00:00",
   "corrida": "52864971931",
-  "estado": "proceso"
+  "tipo": "M",
+  "tema": "La colonia perdida de Roanoke",
+  "titulo": "El misterio de la colonia perdida",
+  "estado": "publicado",
+  "post": "6b359a225871fb99d592aee3",
+  "publicado": "2026-12-30T23:58+00:00"
  }
 ]
