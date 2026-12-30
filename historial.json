@@ -76,6 +76,11 @@
   "fecha": "2026-12-30T18:48+00:00",
   "programado": "2026-12-30T18:47+00:00",
   "corrida": "52816633292",
-  "estado": "proceso"
+  "tipo": "M",
+  "tema": "El manuscrito Voynich, el libro que nadie puede leer",
+  "titulo": "El libro que nadie puede leer",
+  "estado": "publicado",
+  "post": "6b3553c1bb0f54f22d744ec3",
+  "publicado": "2026-12-30T18:57+00:00"
  }
 ]
