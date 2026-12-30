@@ -814,6 +814,13 @@ def main():
         raise
 
 
+def hacer_registro(historial, reg):
+    def registrar(estado, **mas):
+        reg.update(estado=estado, **mas)
+        HISTORIAL.write_text(json.dumps(historial + [reg], ensure_ascii=False, indent=1), "utf-8")
+    return registrar
+
+
 def crear(op, historial, reg):
     SALIDA.mkdir(exist_ok=True)
     va = os.getenv("PUBLICAR", "no").lower() in ("si", "sí")
@@ -821,6 +828,15 @@ def crear(op, historial, reg):
     if faltan:
         raise SystemExit("Faltan estos secretos en GitHub: " + ", ".join(faltan))
     destino = canal_tiktok() if va else None      # falla temprano si algo no está conectado
+    # Videos ya hechos (animados) que ocupan un turno: especiales.json
+    esp = RAIZ / "especiales.json"
+    listos = json.loads(esp.read_text("utf-8")) if esp.exists() else []
+    especial = next((x for x in listos if va and reg["programado"] and x["programado"] == reg["programado"]), None)
+    if especial:
+        print("Especial: " + especial["titulo"])
+        (SALIDA / "video.mp4").write_bytes((RAIZ / especial["video"]).read_bytes())
+        reg.update(tipo="E", tema=None, titulo=especial["titulo"])
+        return publicar(*destino, especial["texto"], hacer_registro(historial, reg))
     print("1) Historia")
     if op.historia:
         tipo, tema, historia = "H", None, validar(json.loads(Path(op.historia).read_text("utf-8")))
@@ -842,11 +858,7 @@ def crear(op, historial, reg):
     texto = f"{str(historia['descripcion']).replace('#', '')}\n\n{' '.join(etiquetas)}"
     if creditos:
         texto += "\n\nVideos: " + ", ".join(creditos[:6])
-
-    def registrar(estado, **mas):
-        reg.update(estado=estado, **mas)
-        HISTORIAL.write_text(json.dumps(historial + [reg], ensure_ascii=False, indent=1), "utf-8")
-    publicar(*destino, texto[:2100], registrar)
+    publicar(*destino, texto[:2100], hacer_registro(historial, reg))
 
 
 if __name__ == "__main__":

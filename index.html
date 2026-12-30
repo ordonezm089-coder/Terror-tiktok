@@ -68,17 +68,18 @@ const f=(o)=>new Intl.DateTimeFormat('es-HN',{timeZone:TZ,...o});
 const hora=t=>f({hour:'numeric',minute:'2-digit',hour12:true}).format(t);
 const clave=t=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
 const n=v=>v==null?'—':v.toLocaleString('es-HN');
-let D={hist:[],est:[],medido:null,corr:[],cron:[],temas:[]}, dia=clave(Date.now());
+let D={hist:[],est:[],medido:null,corr:[],esp:[],cron:[],temas:[]}, dia=clave(Date.now());
 
 async function traer(){
   const raw=a=>fetch(`https://raw.githubusercontent.com/${REPO}/main/${a}?t=${Date.now()}`,{cache:'no-store'});
   const malos=[], pide=async(p,como,nombre)=>{try{const r=await p;if(!r.ok)throw 0;return await como(r)}catch{malos.push(nombre);return null}};
-  const [h,e,y,t,c]=await Promise.all([
+  const [h,e,y,t,c,x]=await Promise.all([
     pide(raw('historial.json'),r=>r.json(),'historial'),
     pide(raw('estadisticas.json'),r=>r.json(),'estadísticas'),
     pide(raw('.github/workflows/terror.yml'),r=>r.text(),'horarios'),
     pide(raw('temas.txt'),r=>r.text(),'temas'),
-    pide(fetch(`https://api.github.com/repos/${REPO}/actions/workflows/terror.yml/runs?per_page=100`),r=>r.json(),'corridas')]);
+    pide(fetch(`https://api.github.com/repos/${REPO}/actions/workflows/terror.yml/runs?per_page=100`),r=>r.json(),'corridas'),pide(raw('especiales.json'),r=>r.json(),'especiales')]);
+  if(x)D.esp=x;
   if(h)D.hist=h;
   if(e){D.est=e.publicaciones;D.medido=Date.parse(e.actualizado)}
   if(y)D.cron=[...y.matchAll(/^\s*- cron: "(\d+) (\d+) \* \* \*"/gm)].map(m=>[+m[2],+m[1]]);
@@ -86,7 +87,7 @@ async function traer(){
   if(c)D.corr=c.workflow_runs;D.sinCorr=!c;
   $('aviso').hidden=!malos.length;
   $('aviso').textContent=malos.length?`No se pudo leer: ${malos.join(', ')}. Los demás datos sí están al día. Intenta de nuevo en unos minutos.`:'';
-  $('act').textContent=(malos.length===5?'Sin conexión, ':'Actualizado a las ')+hora(Date.now());
+  $('act').textContent=(malos.length===6?'Sin conexión, ':'Actualizado a las ')+hora(Date.now());
   pintar();
 }
 // Une cada registro con lo que midió Buffer (por id, o por hora en el primero)
@@ -119,13 +120,13 @@ function lineas(k){
   const v=D.hist.map(datos), ts=turnos(k), ahora=Date.now();
   const usados=new Set(D.hist.filter(h=>h.estado!=='fallo').map(h=>h.tema)), prox=D.temas.filter(t=>!usados.has(t));
   const vale=t=>v.findLast(x=>x.programado===t), ult=ts.filter(t=>t<=ahora).pop();
-  const libre=ult&&(!vale(ult)&&ahora-ult<140*MIN), curso=libre||v.some(x=>x.estado==='proceso')?1:0, futuros=[]; for(let i=0;i<8&&futuros.length<40;i++)futuros.push(...turnos(clave(ahora+i*DIA)).filter(t=>t>ahora));
+  const libre=ult&&(!vale(ult)&&ahora-ult<140*MIN), curso=libre||v.some(x=>x.estado==='proceso')?1:0, futuros=[], esp=t=>D.esp.find(x=>Date.parse(x.programado)===t); for(let i=0;i<8&&futuros.length<40;i++)futuros.push(...turnos(clave(ahora+i*DIA)).filter(t=>t>ahora&&!esp(t)));
   const l=ts.map((t,i)=>{
     const r=vale(t); if(r)return {t,...r,titulo:r.titulo||(r.estado==='proceso'?prox[0]:'')||'Video sin título'};
     const fin=ts[i+1]||t+150*MIN, cs=D.corr.filter(c=>c.event!=='push'&&Date.parse(c.created_at)>=t-MIN&&Date.parse(c.created_at)<fin);
     const e=ahora<t?'espera':cs.length&&cs.every(c=>c.conclusion==='skipped')?'apagado':ahora<t+140*MIN?'atraso':D.sinCorr?'nodato':'perdido';
     const j=futuros.indexOf(t);
-    return {t,estado:e,titulo:e==='espera'?(prox[j+curso]||'Tema elegido por la IA'):e==='atraso'?prox[0]||'':''};
+    return {t,estado:e,titulo:esp(t)?esp(t).titulo+' (animado)':e==='espera'?(prox[j+curso]||'Tema elegido por la IA'):e==='atraso'?prox[0]||'':''};
   });
   for(const x of v)if(!x.programado&&clave(x.inicio)===k)l.push({t:x.salio||x.inicio,manual:true,...x});
   return l.sort((a,b)=>a.t-b.t);

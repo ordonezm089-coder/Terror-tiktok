@@ -21,6 +21,10 @@ Publica 5 videos al día (10:17 a. m., 12:47, 3:17, 5:47 y 8:17 p. m. de Hondura
 
 Si GitHub se salta un horario, un repaso cada 20 minutos lo recupera (hasta 2 h 20 min después).
 
+## Videos especiales
+
+`especiales.json` pone un video ya hecho en un turno (hora en UTC). Ese turno no crea uno nuevo.
+
 ## Tablero
 
 `index.html` muestra el estado y las vistas de cada video. Para tener un enlace fijo: Settings > Pages > Deploy from a branch > `main` / `(root)`.
