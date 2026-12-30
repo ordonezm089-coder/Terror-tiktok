@@ -60,5 +60,11 @@
   "estado": "publicado",
   "post": "6b346b71f825697b228c96fe",
   "publicado": "2026-12-30T02:26+00:00"
+ },
+ {
+  "fecha": "2026-12-30T16:18+00:00",
+  "programado": "2026-12-30T16:17+00:00",
+  "corrida": "52789931455",
+  "estado": "proceso"
  }
 ]
