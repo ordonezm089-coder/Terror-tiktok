@@ -48,7 +48,6 @@ M | El disco de Festo
 H | El Cipitío, el niño de los pies al revés
 M | Las líneas de Nazca
 M | El Bloop, el sonido del fondo del océano
-H | La lechuza que anuncia la muerte
 M | La interrupción de Max Headroom en la televisión
 M | D. B. Cooper, el hombre que saltó del avión
 H | Las luces de los entierros de oro
