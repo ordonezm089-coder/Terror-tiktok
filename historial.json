@@ -153,6 +153,11 @@
   "fecha": "2026-12-31T23:48+00:00",
   "programado": "2026-12-31T23:47+00:00",
   "corrida": "53057682592",
-  "estado": "proceso"
+  "tipo": "M",
+  "tema": "La señal Wow! que llegó del espacio",
+  "titulo": "El misterio de la señal Wow",
+  "estado": "publicado",
+  "post": "6b36eb1157624d7ef775d074",
+  "publicado": "2026-12-31T23:55+00:00"
  }
 ]
