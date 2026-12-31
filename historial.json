@@ -131,6 +131,11 @@
   "fecha": "2026-12-31T18:48+00:00",
   "programado": "2026-12-31T18:47+00:00",
   "corrida": "53019842389",
-  "estado": "proceso"
+  "tipo": "M",
+  "tema": "El hombre de Somerton y el mensaje Tamam Shud",
+  "titulo": "El misterio de Tamam Shud",
+  "estado": "publicado",
+  "post": "6b36a4675ba8f613239d446a",
+  "publicado": "2026-12-31T18:54+00:00"
  }
 ]
