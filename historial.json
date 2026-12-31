@@ -120,6 +120,11 @@
   "fecha": "2026-12-31T16:18+00:00",
   "programado": "2026-12-31T16:17+00:00",
   "corrida": "52998114288",
-  "estado": "proceso"
+  "tipo": "H",
+  "tema": "El Duende que se lleva a los niños al monte",
+  "titulo": "El silbido del Duende en el monte",
+  "estado": "publicado",
+  "post": "6b3681495ba8f613238c5895",
+  "publicado": "2026-12-31T16:24+00:00"
  }
 ]
