@@ -109,6 +109,11 @@
   "fecha": "2026-12-31T02:18+00:00",
   "programado": "2026-12-31T02:17+00:00",
   "corrida": "52885199497",
-  "estado": "proceso"
+  "tipo": "E",
+  "tema": null,
+  "titulo": "El hombre que vendía café de noche",
+  "estado": "publicado",
+  "post": "6b35bb8b5871fb99d5a0966a",
+  "publicado": "2026-12-31T02:20+00:00"
  }
 ]
