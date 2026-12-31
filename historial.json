@@ -104,5 +104,11 @@
   "estado": "publicado",
   "post": "6b359a225871fb99d592aee3",
   "publicado": "2026-12-30T23:58+00:00"
+ },
+ {
+  "fecha": "2026-12-31T02:18+00:00",
+  "programado": "2026-12-31T02:17+00:00",
+  "corrida": "52885199497",
+  "estado": "proceso"
  }
 ]
