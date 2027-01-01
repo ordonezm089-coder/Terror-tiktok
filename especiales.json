@@ -34,5 +34,35 @@
   "titulo": "Caer en Júpiter",
   "video": "especiales/caer-en-jupiter.mp4",
   "texto": "¿Qué se siente caer en Júpiter? Mirá bien la mancha roja. ¿No te parece un ojo? #terror #espacio #jupiter #ciencia #sabiasque"
+ },
+ {
+  "programado": "2027-01-04T21:17+00:00",
+  "titulo": "Tocar el Sol",
+  "video": "especiales/tocar-el-sol.mp4",
+  "texto": "¿Qué pasa si tocás el Sol? Si se acaba de apagar, vos todavía no lo sabés. #terror #espacio #sol #ciencia #sabiasque"
+ },
+ {
+  "programado": "2027-01-05T21:17+00:00",
+  "titulo": "El fondo del mar sin traje",
+  "video": "especiales/fondo-del-mar.mp4",
+  "texto": "¿Qué te pasa en el fondo del mar? Ahí abajo vive algo. Y ya sabe que llegaste. #terror #oceano #mar #misterio #sabiasque"
+ },
+ {
+  "programado": "2027-01-06T21:17+00:00",
+  "titulo": "Caer al centro de la Tierra",
+  "video": "especiales/centro-de-la-tierra.mp4",
+  "texto": "¿Y si caés hasta el centro de la Tierra? Quedate callado. ¿Oíste ese golpe? #terror #ciencia #planetatierra #misterio #sabiasque"
+ },
+ {
+  "programado": "2027-01-07T21:17+00:00",
+  "titulo": "El espacio sin traje",
+  "video": "especiales/espacio-sin-traje.mp4",
+  "texto": "¿Cuánto durás en el espacio sin traje? Mirá para arriba. #terror #espacio #nasa #ciencia #sabiasque"
+ },
+ {
+  "programado": "2027-01-08T21:17+00:00",
+  "titulo": "Te cae un rayo",
+  "video": "especiales/te-cae-un-rayo.mp4",
+  "texto": "¿Qué se siente que te caiga un rayo? Si se te para el pelo, metete a una casa. #terror #rayo #tormenta #ciencia #sabiasque"
  }
 ]
