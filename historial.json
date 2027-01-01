@@ -175,6 +175,11 @@
   "fecha": "2027-01-01T16:18+00:00",
   "programado": "2027-01-01T16:17+00:00",
   "corrida": "53164763645",
-  "estado": "proceso"
+  "tipo": "H",
+  "tema": "Las calaveras brillantes de las cuevas de Talgua",
+  "titulo": "El brillo oculto en Talgua",
+  "estado": "publicado",
+  "post": "6b37d2967dc5efb2734fce0f",
+  "publicado": "2027-01-01T16:23+00:00"
  }
 ]
