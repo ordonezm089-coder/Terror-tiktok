@@ -1,0 +1,63 @@
+name: YouTube
+
+# Aparte de TikTok: espera a que "Video de terror" termine y sube ese mismo video a YouTube.
+# A mano ("Run workflow") solo dice qué canal está conectado; no sube nada.
+on:
+  workflow_run:
+    workflows: ["Video de terror"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: youtube-${{ github.event.workflow_run.id || 'comprobar' }}
+  cancel-in-progress: false
+
+env:
+  CORRIDA: ${{ github.event.workflow_run.id }}
+
+jobs:
+  youtube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Comprobar el canal
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 youtube.py --comprobar
+      - name: Ver si hay video nuevo
+        id: ver
+        if: github.event_name == 'workflow_run'
+        run: python3 youtube.py --toca
+      - name: Traer el video
+        if: steps.ver.outputs.toca == 'si'
+        uses: actions/download-artifact@v4
+        with:
+          name: video
+          path: salida
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Abrir el registro de YouTube
+        if: steps.ver.outputs.toca == 'si'
+        run: |
+          git fetch -q origin youtube && git worktree add -q registro origin/youtube
+      - name: Subir
+        if: steps.ver.outputs.toca == 'si'
+        run: python3 youtube.py
+      - name: Guardar el registro
+        if: always() && steps.ver.outputs.toca == 'si'
+        run: |
+          cd registro
+          git config user.name "robot-terror"
+          git config user.email "robot-terror@users.noreply.github.com"
+          git add subidos.json
+          git diff --cached --quiet || (git commit -qm "Subido a YouTube" && git push -q origin HEAD:youtube)
