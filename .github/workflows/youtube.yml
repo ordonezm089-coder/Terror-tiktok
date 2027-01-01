@@ -1,23 +1,29 @@
 name: YouTube
 
 # Aparte de TikTok: espera a que "Video de terror" termine y sube ese mismo video a YouTube.
-# A mano ("Run workflow") solo dice qué canal está conectado; no sube nada.
+# A mano ("Run workflow"): sin título solo dice qué canal está conectado; con título sube ese animado.
 on:
   workflow_run:
     workflows: ["Video de terror"]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      animado:
+        description: "Título de un video de especiales.json para subirlo (vacío = solo comprobar el canal)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
   actions: read
 
 concurrency:
-  group: youtube-${{ github.event.workflow_run.id || 'comprobar' }}
+  group: youtube-${{ github.event.workflow_run.id || 'a-mano' }}
   cancel-in-progress: false
 
 env:
   CORRIDA: ${{ github.event.workflow_run.id }}
+  ANIMADO: ${{ inputs.animado }}
 
 jobs:
   youtube:
@@ -32,7 +38,7 @@ jobs:
         with:
           ref: main
       - name: Comprobar el canal
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && !inputs.animado
         run: python3 youtube.py --comprobar
       - name: Ver si hay video nuevo
         id: ver
@@ -47,14 +53,14 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
       - name: Abrir el registro de YouTube
-        if: steps.ver.outputs.toca == 'si'
+        if: steps.ver.outputs.toca == 'si' || inputs.animado
         run: |
           git fetch -q origin youtube && git worktree add -q registro origin/youtube
       - name: Subir
-        if: steps.ver.outputs.toca == 'si'
+        if: steps.ver.outputs.toca == 'si' || inputs.animado
         run: python3 youtube.py
       - name: Guardar el registro
-        if: always() && steps.ver.outputs.toca == 'si'
+        if: always() && (steps.ver.outputs.toca == 'si' || inputs.animado)
         run: |
           cd registro
           git config user.name "robot-terror"

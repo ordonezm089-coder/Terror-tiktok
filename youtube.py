@@ -68,6 +68,14 @@ def busca(corrida):
     return next((x for x in h if x.get("corrida") == corrida and x.get("estado") in ("publicado", "enviado")), None)
 
 
+def especial(titulo):
+    """Copia el video animado a salida/ y devuelve su ficha."""
+    e = next(x for x in json.loads((RAIZ / "especiales.json").read_text("utf-8")) if x["titulo"] == titulo)
+    SALIDA.mkdir(exist_ok=True)
+    (SALIDA / "video.mp4").write_bytes((RAIZ / e["video"]).read_bytes())
+    return {"tipo": "E", "titulo": titulo, "programado": e["programado"]}
+
+
 def descripcion(reg):
     if reg.get("tipo") == "E":      # animado, ya trae su texto
         return next(x["texto"] for x in json.loads((RAIZ / "especiales.json").read_text("utf-8"))
@@ -86,10 +94,11 @@ def main():
         return
     if "--comprobar" in sys.argv:
         return print("YouTube conectado al canal:", canal(permiso()))
-    corrida = os.environ["CORRIDA"]
+    animado = os.getenv("ANIMADO", "").strip()      # a mano: un video de especiales.json, por su título
+    corrida = "animado: " + animado if animado else os.environ["CORRIDA"]
     subidos = json.loads(SUBIDOS.read_text("utf-8")) if SUBIDOS.exists() else []
-    reg = busca(corrida)
-    if not reg or any(x["corrida"] == corrida for x in subidos):
+    reg = especial(animado) if animado else busca(corrida)
+    if not reg or any(x["corrida"] == corrida or (x["titulo"] == reg["titulo"] and "id" in x) for x in subidos):
         return print("YouTube: nada que subir en esta corrida")
     nuevo = {"corrida": corrida, "titulo": reg["titulo"], "fecha": datetime.now(timezone.utc).isoformat(timespec="minutes")}
     try:
