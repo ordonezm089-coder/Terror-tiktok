@@ -164,6 +164,11 @@
   "fecha": "2027-01-01T02:18+00:00",
   "programado": "2027-01-01T02:17+00:00",
   "corrida": "53074807171",
-  "estado": "proceso"
+  "tipo": "E",
+  "tema": null,
+  "titulo": "La lechuza del carpintero",
+  "estado": "publicado",
+  "post": "6b370d075871fb99d5305c93",
+  "publicado": "2027-01-01T02:20+00:00"
  }
 ]
