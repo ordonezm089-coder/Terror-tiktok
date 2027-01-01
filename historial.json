@@ -203,5 +203,11 @@
   "estado": "publicado",
   "post": "6b38183c5491fab3505c6d29",
   "publicado": "2027-01-01T21:19+00:00"
+ },
+ {
+  "fecha": "2027-01-01T23:48+00:00",
+  "programado": "2027-01-01T23:47+00:00",
+  "corrida": "53218540769",
+  "estado": "proceso"
  }
 ]
