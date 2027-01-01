@@ -186,6 +186,11 @@
   "fecha": "2027-01-01T18:48+00:00",
   "programado": "2027-01-01T18:47+00:00",
   "corrida": "53183050182",
-  "estado": "proceso"
+  "tipo": "M",
+  "tema": "La epidemia de baile de Estrasburgo de 1518",
+  "titulo": "La mortal danza de Estrasburgo",
+  "estado": "publicado",
+  "post": "6b37f664392b2fb2d3da4121",
+  "publicado": "2027-01-01T18:56+00:00"
  }
 ]
