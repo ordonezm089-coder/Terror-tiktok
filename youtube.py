@@ -70,13 +70,17 @@ def busca(corrida):
 
 def especial(titulo):
     """Copia el video animado a salida/ y devuelve su ficha."""
-    e = next(x for x in json.loads((RAIZ / "especiales.json").read_text("utf-8")) if x["titulo"] == titulo)
+    # solo_youtube.json: videos que no van a TikTok
+    e = next(x for f in ("especiales.json", "solo_youtube.json")
+             for x in json.loads((RAIZ / f).read_text("utf-8")) if x["titulo"] == titulo)
     SALIDA.mkdir(exist_ok=True)
     (SALIDA / "video.mp4").write_bytes((RAIZ / e["video"]).read_bytes())
-    return {"tipo": "E", "titulo": titulo, "programado": e["programado"]}
+    return {"tipo": "E", "titulo": titulo, "texto": e["texto"]}
 
 
 def descripcion(reg):
+    if "texto" in reg:
+        return reg["texto"]
     if reg.get("tipo") == "E":      # animado, ya trae su texto
         return next(x["texto"] for x in json.loads((RAIZ / "especiales.json").read_text("utf-8"))
                     if x["programado"] == reg["programado"])
