@@ -240,6 +240,11 @@
   "fecha": "2027-01-02T18:48+00:00",
   "programado": "2027-01-02T18:47+00:00",
   "corrida": "53341711503",
-  "estado": "proceso"
+  "tipo": "H",
+  "tema": "El Comelenguas que atacaba al ganado",
+  "titulo": "El terror del Comelenguas",
+  "estado": "publicado",
+  "post": "6b39481d7dc5efb273f92fd4",
+  "publicado": "2027-01-02T18:57+00:00"
  }
 ]
