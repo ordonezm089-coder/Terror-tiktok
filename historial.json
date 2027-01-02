@@ -235,5 +235,11 @@
   "titulo": "El misterioso zumbido de Taos",
   "estado": "enviado",
   "post": "6b3926fc4ded4d9c919ef2dd"
+ },
+ {
+  "fecha": "2027-01-02T18:48+00:00",
+  "programado": "2027-01-02T18:47+00:00",
+  "corrida": "53341711503",
+  "estado": "proceso"
  }
 ]
