@@ -227,9 +227,13 @@
   "publicado": "2027-01-02T02:20+00:00"
  },
  {
-  "fecha": "2027-01-02T16:18+00:00",
+  "fecha": "2027-01-02T16:28+00:00",
   "programado": "2027-01-02T16:17+00:00",
   "corrida": "53323505759",
-  "estado": "proceso"
+  "tipo": "M",
+  "tema": "El zumbido que solo algunos oyen en Taos",
+  "titulo": "El misterioso zumbido de Taos",
+  "estado": "enviado",
+  "post": "6b3926fc4ded4d9c919ef2dd"
  }
 ]
